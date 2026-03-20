@@ -1,73 +1,107 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Muusika Ajatelg Pleier</title>
+    <title>Pleier liuguriga</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
-        body { background: #121212; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; }
-        #player-container { text-align: center; }
-        /* Peidame YouTube'i akna täielikult */
-        #yt-player { position: absolute; top: -9999px; left: -9999px; }
+        body { background: #121212; color: white; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: 'Segoe UI', sans-serif; }
+        
         .play-btn { 
-            background: #1DB954; border: none; color: white; padding: 20px 40px; 
+            background: #1DB954; border: none; color: white; padding: 25px 50px; 
             font-size: 24px; border-radius: 50px; cursor: pointer; font-weight: bold;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5); transition: 0.2s;
         }
         .play-btn:active { transform: scale(0.95); }
-        .status { margin-top: 20px; color: #888; font-size: 14px; }
+
+        /* Liuguri stiil */
+        .controls { width: 80%; max-width: 400px; margin-top: 30px; text-align: center; }
+        
+        input[type=range] {
+            width: 100%; cursor: pointer; accent-color: #1DB954;
+            height: 8px; border-radius: 5px; background: #333; outline: none;
+        }
+
+        #status { margin-top: 15px; color: #888; font-size: 14px; }
+        #player { position: absolute; top: -9999px; } /* Peidame video */
     </style>
 </head>
 <body>
 
-<div id="player-container">
-    <button id="playButton" class="play-btn" onclick="togglePlay()">▶️ MÄNGI LUGU</button>
-    <div class="status" id="statusText">Ootab lugu...</div>
-    <div id="yt-player"></div>
-</div>
+    <button id="btn" class="play-btn" onclick="togglePlay()">▶️ MÄNGI LUGU</button>
+    
+    <div class="controls">
+        <input type="range" id="seek-bar" value="0" step="1">
+        <div id="status">Laadin laulu...</div>
+    </div>
 
-<script>
-    let player;
-    // Võtame YouTube ID URL-ist (nt ?id=dQw4w9WgXcQ)
-    const urlParams = new URLSearchParams(window.location.search);
-    const videoId = urlParams.get('id');
+    <div id="player"></div>
 
-    if (videoId) {
-        document.getElementById('statusText').innerText = "Lugu on laetud. Vajuta mängimiseks!";
-    }
+    <script>
+        const urlParams = new URLSearchParams(window.location.search);
+        const vidId = urlParams.get('id');
+        let player;
+        let seekBar = document.getElementById('seek-bar');
+        let updateTimer;
 
-    // YouTube API laadimine
-    var tag = document.createElement('script');
-    tag.src = "https://www.youtube.com/iframe_api";
-    var firstScriptTag = document.getElementsByTagName('script')[0];
-    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+        // YouTube API
+        var tag = document.createElement('script');
+        tag.src = "https://www.youtube.com/iframe_api";
+        var firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
 
-    function onYouTubeIframeAPIReady() {
-        player = new YT.Player('yt-player', {
-            height: '0', width: '0',
-            videoId: videoId,
-            playerVars: { 'autoplay': 0, 'controls': 0, 'modestbranding': 1 },
-            events: { 'onStateChange': onPlayerStateChange }
+        function onYouTubeIframeAPIReady() {
+            player = new YT.Player('player', {
+                height: '1', width: '1',
+                videoId: vidId,
+                playerVars: { 'controls': 0, 'modestbranding': 1 },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+        }
+
+        function onPlayerReady() {
+            document.getElementById('status').innerText = "Valmis mängima!";
+            // Määrame liuguri maksimumi video kestuse järgi
+            seekBar.max = player.getDuration();
+        }
+
+        function togglePlay() {
+            if (player.getPlayerState() === 1) { // Kui mängib
+                player.pauseVideo();
+            } else {
+                player.playVideo();
+            }
+        }
+
+        function onPlayerStateChange(event) {
+            const btn = document.getElementById('btn');
+            if (event.data === 1) { // Mängib
+                btn.innerText = "⏸️ PAUS";
+                document.getElementById('status').innerText = "Muusika mängib...";
+                startTimer();
+            } else if (event.data === 2) { // Pausil
+                btn.innerText = "▶️ JÄTKA";
+                stopTimer();
+            }
+        }
+
+        // Liuguri liigutamine kasutaja poolt
+        seekBar.addEventListener("input", function() {
+            player.seekTo(seekBar.value);
         });
-    }
 
-    function togglePlay() {
-        const btn = document.getElementById('playButton');
-        if (player.getPlayerState() === 1) { // Kui mängib
-            player.pauseVideo();
-            btn.innerText = "▶️ JÄTKA";
-        } else {
-            player.playVideo();
-            btn.innerText = "⏸️ PAUS";
-            document.getElementById('statusText').innerText = "Muusika mängib...";
+        // Uuendame liuguri asukohta vastavalt laulule
+        function startTimer() {
+            updateTimer = setInterval(() => {
+                seekBar.value = player.getCurrentTime();
+            }, 500);
         }
-    }
 
-    function onPlayerStateChange(event) {
-        if (event.data === YT.PlayerState.ENDED) {
-            document.getElementById('playButton').innerText = "▶️ MÄNGI UUESTI";
+        function stopTimer() {
+            clearInterval(updateTimer);
         }
-    }
-</script>
-
+    </script>
 </body>
 </html>
