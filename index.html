@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Muusika Ajatelg Pleier</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        body { background: #121212; color: white; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; font-family: sans-serif; }
+        #player-container { text-align: center; }
+        /* Peidame YouTube'i akna täielikult */
+        #yt-player { position: absolute; top: -9999px; left: -9999px; }
+        .play-btn { 
+            background: #1DB954; border: none; color: white; padding: 20px 40px; 
+            font-size: 24px; border-radius: 50px; cursor: pointer; font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+        .play-btn:active { transform: scale(0.95); }
+        .status { margin-top: 20px; color: #888; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<div id="player-container">
+    <button id="playButton" class="play-btn" onclick="togglePlay()">▶️ MÄNGI LUGU</button>
+    <div class="status" id="statusText">Ootab lugu...</div>
+    <div id="yt-player"></div>
+</div>
+
+<script>
+    let player;
+    // Võtame YouTube ID URL-ist (nt ?id=dQw4w9WgXcQ)
+    const urlParams = new URLSearchParams(window.location.search);
+    const videoId = urlParams.get('id');
+
+    if (videoId) {
+        document.getElementById('statusText').innerText = "Lugu on laetud. Vajuta mängimiseks!";
+    }
+
+    // YouTube API laadimine
+    var tag = document.createElement('script');
+    tag.src = "https://www.youtube.com/iframe_api";
+    var firstScriptTag = document.getElementsByTagName('script')[0];
+    firstScriptTag.parentNode.insertBefore(tag, firstScriptTag);
+
+    function onYouTubeIframeAPIReady() {
+        player = new YT.Player('yt-player', {
+            height: '0', width: '0',
+            videoId: videoId,
+            playerVars: { 'autoplay': 0, 'controls': 0, 'modestbranding': 1 },
+            events: { 'onStateChange': onPlayerStateChange }
+        });
+    }
+
+    function togglePlay() {
+        const btn = document.getElementById('playButton');
+        if (player.getPlayerState() === 1) { // Kui mängib
+            player.pauseVideo();
+            btn.innerText = "▶️ JÄTKA";
+        } else {
+            player.playVideo();
+            btn.innerText = "⏸️ PAUS";
+            document.getElementById('statusText').innerText = "Muusika mängib...";
+        }
+    }
+
+    function onPlayerStateChange(event) {
+        if (event.data === YT.PlayerState.ENDED) {
+            document.getElementById('playButton').innerText = "▶️ MÄNGI UUESTI";
+        }
+    }
+</script>
+
+</body>
+</html>
